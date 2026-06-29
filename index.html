@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="9種類の役から3つを選び、課題のカードに分け切るタイムアタックゲーム。">
+<title>分けきりっ！</title>
+<style>
+    :root {
+        --ink: #20242a;
+        --muted: #67707d;
+        --paper: #fffaf0;
+        --panel: #ffffff;
+        --line: #20242a;
+        --accent: #ffb13d;
+        --accent-dark: #e77b16;
+        --good: #85df98;
+        --bad: #ff8d8d;
+        --pick: #fff0bd;
+        --shadow: 0 5px 0 rgba(32, 36, 42, 0.16);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background:
+            radial-gradient(circle at 20% 12%, rgba(255, 177, 61, 0.18), transparent 26rem),
+            linear-gradient(180deg, #fffdf7 0%, var(--paper) 100%);
+    }
+
+    button,
+    a {
+        font: inherit;
+    }
+
+    .game-shell {
+        width: min(980px, calc(100% - 28px));
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 18px 0 22px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 14px;
+    }
+
+    .top-bar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: start;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: clamp(2rem, 7vw, 4rem);
+        line-height: 0.96;
+        letter-spacing: 0;
+    }
+
+    .subtitle {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-weight: 700;
+    }
+
+    .score-board {
+        min-width: 220px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .meter {
+        border: 3px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        padding: 9px 10px;
+    }
+
+    .meter-label {
+        display: block;
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 800;
+    }
+
+    .meter-value {
+        display: block;
+        margin-top: 2px;
+        font-size: 1.5rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+    }
+
+    .stage {
+        position: relative;
+        border: 4px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.78);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+    }
+
+    .stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: transparent;
+        transition: background 160ms ease;
+    }
+
+    .stage.flash-good::before {
+        background: rgba(116, 219, 137, 0.32);
+    }
+
+    .stage.flash-bad::before {
+        background: rgba(255, 112, 112, 0.32);
+    }
+
+    .task-area {
+        padding: 18px;
+        display: grid;
+        gap: 12px;
+        place-items: center;
+        text-align: center;
+    }
+
+    .task-heading {
+        color: var(--muted);
+        font-size: 0.86rem;
+        font-weight: 900;
+    }
+
+    .target-cards,
+    .selection-cards {
+        min-height: 68px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .selection-row {
+        width: min(650px, 100%);
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: center;
+        border-top: 2px dashed rgba(32, 36, 42, 0.22);
+        padding-top: 12px;
+    }
+
+    .selection-label {
+        color: var(--muted);
+        font-weight: 900;
+        text-align: left;
+    }
+
+    .status-text {
+        min-height: 1.5em;
+        color: var(--accent-dark);
+        font-weight: 900;
+    }
+
+    .role-board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        padding: 12px;
+        background: rgba(255, 177, 61, 0.18);
+        border-top: 4px solid var(--line);
+    }
+
+    .role-button {
+        min-height: 104px;
+        appearance: none;
+        border: 3px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--ink);
+        box-shadow: 0 4px 0 rgba(32, 36, 42, 0.18);
+        cursor: pointer;
+        display: grid;
+        gap: 8px;
+        place-items: center;
+        padding: 9px 8px;
+        transition: transform 80ms ease, box-shadow 80ms ease, background 120ms ease;
+        touch-action: manipulation;
+    }
+
+    .role-button:hover {
+        transform: translateY(-1px);
+    }
+
+    .role-button:active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 rgba(32, 36, 42, 0.18);
+    }
+
+    .role-button.selected {
+        background: var(--pick);
+        outline: 4px solid rgba(255, 177, 61, 0.4);
+    }
+
+    .role-button.locked {
+        pointer-events: none;
+    }
+
+    .role-index {
+        width: 1.8rem;
+        height: 1.8rem;
+        display: grid;
+        place-items: center;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: #fff;
+        font-weight: 900;
+    }
+
+    .role-cards {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .card {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        position: relative;
+        color: #fff;
+        font-size: 1.12rem;
+        font-weight: 1000;
+        text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+    }
+
+    .card.type-1 {
+        background: #ef4949;
+        border-radius: 999px;
+    }
+
+    .card.type-2 {
+        color: #1d5fc1;
+        text-shadow: none;
+    }
+
+    .card.type-2::before,
+    .card.type-2::after {
+        content: "";
+        position: absolute;
+        width: 43px;
+        height: 12px;
+        border-radius: 999px;
+        background: #4f9cff;
+        z-index: 0;
+    }
+
+    .card.type-2::before {
+        transform: rotate(45deg);
+    }
+
+    .card.type-2::after {
+        transform: rotate(-45deg);
+    }
+
+    .card.type-2 span {
+        position: relative;
+        z-index: 1;
+        color: #fff;
+    }
+
+    .card.type-3 {
+        width: 46px;
+        background: #29a85a;
+        clip-path: polygon(50% 4%, 96% 90%, 4% 90%);
+        padding-top: 9px;
+    }
+
+    .card.type-4 {
+        background: #f3c431;
+        color: #7c4a00;
+        clip-path: polygon(50% 2%, 61% 33%, 95% 33%, 68% 53%, 79% 88%, 50% 67%, 21% 88%, 32% 53%, 5% 33%, 39% 33%);
+        padding-top: 1px;
+        text-shadow: none;
+    }
+
+    .card.small {
+        width: 30px;
+        height: 30px;
+        font-size: 0.86rem;
+    }
+
+    .card.small.type-2::before,
+    .card.small.type-2::after {
+        width: 31px;
+        height: 9px;
+    }
+
+    .result-panel {
+        display: none;
+        padding: 18px;
+        text-align: center;
+    }
+
+    .result-panel.show {
+        display: grid;
+        gap: 12px;
+        place-items: center;
+    }
+
+    .result-time {
+        font-size: clamp(2.2rem, 10vw, 5rem);
+        line-height: 1;
+        font-weight: 1000;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .action-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border: 3px solid var(--line);
+        border-radius: 8px;
+        background: var(--accent);
+        color: var(--ink);
+        box-shadow: 0 4px 0 rgba(32, 36, 42, 0.18);
+        padding: 8px 14px;
+        text-decoration: none;
+        font-weight: 900;
+        cursor: pointer;
+    }
+
+    .action-button.secondary {
+        background: #fff;
+    }
+
+    .rules {
+        color: var(--muted);
+        font-size: 0.88rem;
+        line-height: 1.6;
+        text-align: center;
+    }
+
+    @media (max-width: 700px) {
+        .game-shell {
+            width: min(100% - 16px, 560px);
+            padding-top: 10px;
+        }
+
+        .top-bar {
+            grid-template-columns: 1fr;
+        }
+
+        .score-board {
+            min-width: 0;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .task-area {
+            padding: 14px 10px;
+        }
+
+        .role-board {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            padding: 9px;
+        }
+
+        .role-button {
+            min-height: 94px;
+            padding: 7px 5px;
+        }
+
+        .card {
+            width: 36px;
+            height: 36px;
+            font-size: 1rem;
+        }
+
+        .card.type-3 {
+            width: 40px;
+        }
+
+        .card.type-2::before,
+        .card.type-2::after {
+            width: 37px;
+            height: 10px;
+        }
+
+        .selection-row {
+            grid-template-columns: 1fr;
+            justify-items: center;
+        }
+
+        .selection-label {
+            text-align: center;
+        }
+    }
+</style>
+</head>
+<body>
+    <main class="game-shell">
+        <header class="top-bar">
+            <div>
+                <h1>分けきりっ！</h1>
+                <p class="subtitle">9つの役から3つ選んで、課題のカードをぴったり作る。</p>
+            </div>
+            <div class="score-board" aria-label="進行状況">
+                <div class="meter">
+                    <span class="meter-label">TIME</span>
+                    <span class="meter-value" id="timer">0.00</span>
+                </div>
+                <div class="meter">
+                    <span class="meter-label">QUESTION</span>
+                    <span class="meter-value"><span id="question-number">1</span>/10</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="stage" id="stage" aria-live="polite">
+            <div class="task-area" id="task-area">
+                <div class="task-heading">課題</div>
+                <div class="target-cards" id="target-cards"></div>
+                <div class="selection-row">
+                    <div>
+                        <div class="selection-label">選択中 <span id="selected-count">0</span>/3</div>
+                        <div class="selection-cards" id="selection-cards"></div>
+                    </div>
+                    <div class="status-text" id="status-text">3つ選ぶと自動判定</div>
+                </div>
+            </div>
+            <div class="result-panel" id="result-panel">
+                <div>10問分けきり成功！</div>
+                <div class="result-time" id="result-time">0.00</div>
+                <div class="actions">
+                    <a class="action-button" id="tweet-link" href="#" target="_blank" rel="noopener">結果をポスト</a>
+                    <button class="action-button secondary" id="restart-button" type="button">もう一回</button>
+                </div>
+            </div>
+            <div class="role-board" id="role-board" aria-label="役ボタン"></div>
+        </section>
+
+        <p class="rules">
+            赤丸1、青×2、緑△3、黄☆4。役は毎ゲーム固定、課題はそのうち3役の和集合です。
+            生成元と違う3役でも、課題に一致すれば正解です。
+        </p>
+    </main>
+
+    <script src="game.js"></script>
+</body>
+</html>
