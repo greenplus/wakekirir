@@ -17,6 +17,7 @@
         --good: #85df98;
         --bad: #ff8d8d;
         --pick: #fff0bd;
+        --covered: rgba(32, 36, 42, 0.18);
         --shadow: 0 5px 0 rgba(32, 36, 42, 0.16);
     }
 
@@ -115,6 +116,7 @@
         pointer-events: none;
         background: transparent;
         transition: background 160ms ease;
+        z-index: 1;
     }
 
     .stage.flash-good::before {
@@ -125,12 +127,26 @@
         background: rgba(255, 112, 112, 0.32);
     }
 
+    .start-panel,
     .task-area {
         padding: 18px;
         display: grid;
-        gap: 12px;
+        gap: 14px;
         place-items: center;
         text-align: center;
+    }
+
+    .start-panel {
+        min-height: 250px;
+        align-content: center;
+    }
+
+    .start-copy {
+        max-width: 34rem;
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.7;
+        font-weight: 700;
     }
 
     .task-heading {
@@ -139,8 +155,7 @@
         font-weight: 900;
     }
 
-    .target-cards,
-    .selection-cards {
+    .target-cards {
         min-height: 68px;
         display: flex;
         justify-content: center;
@@ -149,10 +164,16 @@
         gap: 7px;
     }
 
-    .selection-row {
+    .target-cards .card.covered {
+        opacity: 0.26;
+        filter: grayscale(0.25);
+        transform: scale(0.94);
+    }
+
+    .pick-status {
         width: min(650px, 100%);
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: auto 1fr;
         gap: 12px;
         align-items: center;
         border-top: 2px dashed rgba(32, 36, 42, 0.22);
@@ -169,10 +190,11 @@
         min-height: 1.5em;
         color: var(--accent-dark);
         font-weight: 900;
+        text-align: right;
     }
 
     .role-board {
-        display: grid;
+        display: none;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 10px;
         padding: 12px;
@@ -180,8 +202,12 @@
         border-top: 4px solid var(--line);
     }
 
+    .role-board.show {
+        display: grid;
+    }
+
     .role-button {
-        min-height: 104px;
+        min-height: 82px;
         appearance: none;
         border: 3px solid var(--line);
         border-radius: 8px;
@@ -190,7 +216,6 @@
         box-shadow: 0 4px 0 rgba(32, 36, 42, 0.18);
         cursor: pointer;
         display: grid;
-        gap: 8px;
         place-items: center;
         padding: 9px 8px;
         transition: transform 80ms ease, box-shadow 80ms ease, background 120ms ease;
@@ -215,22 +240,13 @@
         pointer-events: none;
     }
 
-    .role-index {
-        width: 1.8rem;
-        height: 1.8rem;
-        display: grid;
-        place-items: center;
-        border: 2px solid var(--line);
-        border-radius: 999px;
-        background: #fff;
-        font-weight: 900;
-    }
-
     .role-cards {
+        width: 100%;
         display: flex;
         justify-content: center;
-        flex-wrap: wrap;
-        gap: 5px;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: clamp(3px, 1vw, 7px);
     }
 
     .card {
@@ -239,10 +255,13 @@
         display: grid;
         place-items: center;
         position: relative;
+        flex: 0 0 auto;
         color: #fff;
         font-size: 1.12rem;
         font-weight: 1000;
+        line-height: 1;
         text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+        transition: opacity 120ms ease, transform 120ms ease, filter 120ms ease;
     }
 
     .card.type-1 {
@@ -281,10 +300,10 @@
     }
 
     .card.type-3 {
-        width: 46px;
+        width: 40px;
         background: #29a85a;
-        clip-path: polygon(50% 4%, 96% 90%, 4% 90%);
-        padding-top: 9px;
+        clip-path: polygon(50% 7%, 91% 88%, 9% 88%);
+        padding-top: 8px;
     }
 
     .card.type-4 {
@@ -296,15 +315,20 @@
     }
 
     .card.small {
-        width: 30px;
-        height: 30px;
-        font-size: 0.86rem;
+        width: 28px;
+        height: 28px;
+        font-size: 0.8rem;
     }
 
     .card.small.type-2::before,
     .card.small.type-2::after {
-        width: 31px;
-        height: 9px;
+        width: 29px;
+        height: 8px;
+    }
+
+    .card.small.type-3 {
+        width: 28px;
+        padding-top: 6px;
     }
 
     .result-panel {
@@ -375,6 +399,7 @@
             grid-template-columns: 1fr 1fr;
         }
 
+        .start-panel,
         .task-area {
             padding: 14px 10px;
         }
@@ -386,7 +411,7 @@
         }
 
         .role-button {
-            min-height: 94px;
+            min-height: 74px;
             padding: 7px 5px;
         }
 
@@ -397,7 +422,8 @@
         }
 
         .card.type-3 {
-            width: 40px;
+            width: 34px;
+            padding-top: 7px;
         }
 
         .card.type-2::before,
@@ -406,12 +432,30 @@
             height: 10px;
         }
 
-        .selection-row {
+        .card.small {
+            width: 25px;
+            height: 25px;
+            font-size: 0.74rem;
+        }
+
+        .card.small.type-2::before,
+        .card.small.type-2::after {
+            width: 26px;
+            height: 7px;
+        }
+
+        .card.small.type-3 {
+            width: 25px;
+            padding-top: 5px;
+        }
+
+        .pick-status {
             grid-template-columns: 1fr;
             justify-items: center;
         }
 
-        .selection-label {
+        .selection-label,
+        .status-text {
             text-align: center;
         }
     }
@@ -431,20 +475,24 @@
                 </div>
                 <div class="meter">
                     <span class="meter-label">QUESTION</span>
-                    <span class="meter-value"><span id="question-number">1</span>/10</span>
+                    <span class="meter-value"><span id="question-number">-</span>/10</span>
                 </div>
             </div>
         </header>
 
         <section class="stage" id="stage" aria-live="polite">
-            <div class="task-area" id="task-area">
+            <div class="start-panel" id="start-panel">
+                <p class="start-copy">
+                    毎ゲーム固定の9つの役から3つを選び、課題カードを全部ぴったり使い切ろう。
+                    タイマーはスタートを押してから動きます。
+                </p>
+                <button class="action-button" id="start-button" type="button">スタート</button>
+            </div>
+            <div class="task-area" id="task-area" hidden>
                 <div class="task-heading">課題</div>
                 <div class="target-cards" id="target-cards"></div>
-                <div class="selection-row">
-                    <div>
-                        <div class="selection-label">選択中 <span id="selected-count">0</span>/3</div>
-                        <div class="selection-cards" id="selection-cards"></div>
-                    </div>
+                <div class="pick-status">
+                    <div class="selection-label">選択中 <span id="selected-count">0</span>/3</div>
                     <div class="status-text" id="status-text">3つ選ぶと自動判定</div>
                 </div>
             </div>
@@ -460,7 +508,7 @@
         </section>
 
         <p class="rules">
-            赤丸1、青×2、緑△3、黄☆4。役は毎ゲーム固定、課題はそのうち3役の和集合です。
+            赤丸1、青×2、緑△3、黄☆4。選んだ役のぶんだけ課題カードが薄くなります。
             生成元と違う3役でも、課題に一致すれば正解です。
         </p>
     </main>

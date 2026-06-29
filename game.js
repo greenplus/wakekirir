@@ -8,13 +8,14 @@ const QUESTION_COUNT = 10;
 const els = {
     timer: document.getElementById("timer"),
     questionNumber: document.getElementById("question-number"),
+    startPanel: document.getElementById("start-panel"),
+    startButton: document.getElementById("start-button"),
+    taskArea: document.getElementById("task-area"),
     targetCards: document.getElementById("target-cards"),
     selectedCount: document.getElementById("selected-count"),
-    selectionCards: document.getElementById("selection-cards"),
     statusText: document.getElementById("status-text"),
     roleBoard: document.getElementById("role-board"),
     stage: document.getElementById("stage"),
-    taskArea: document.getElementById("task-area"),
     resultPanel: document.getElementById("result-panel"),
     resultTime: document.getElementById("result-time"),
     tweetLink: document.getElementById("tweet-link"),
@@ -30,7 +31,8 @@ const state = {
     elapsed: 0,
     timerId: 0,
     locked: false,
-    finished: false
+    finished: false,
+    started: false
 };
 
 function shuffle(items) {
@@ -47,8 +49,7 @@ function allRolePatterns() {
     for (let a = 0; a <= 4; a += 1) {
         for (let b = 0; b <= 4 - a; b += 1) {
             for (let c = 0; c <= 4 - a - b; c += 1) {
-                const d = 4 - a - b - c;
-                patterns.push([a, b, c, d]);
+                patterns.push([a, b, c, 4 - a - b - c]);
             }
         }
     }
@@ -137,15 +138,19 @@ function formatSeconds(seconds) {
     return seconds.toFixed(2);
 }
 
-function cardElement(type, small = false) {
+function cardElement(type, small = false, covered = false) {
     const card = document.createElement("span");
-    card.className = `card type-${type}${small ? " small" : ""}`;
+    card.className = `card type-${type}${small ? " small" : ""}${covered ? " covered" : ""}`;
 
     const label = document.createElement("span");
     label.textContent = String(type);
     card.appendChild(label);
 
     return card;
+}
+
+function selectedCounts() {
+    return addCounts(state.selectedRoleIndexes.map((index) => state.roles[index]));
 }
 
 function renderCards(container, counts, small = false) {
@@ -155,8 +160,18 @@ function renderCards(container, counts, small = false) {
     });
 }
 
-function selectionCounts() {
-    return addCounts(state.selectedRoleIndexes.map((index) => state.roles[index]));
+function renderTargetCards() {
+    const question = state.questions[state.currentQuestion];
+    const coveredCounts = selectedCounts();
+    const usedByType = [0, 0, 0, 0];
+    els.targetCards.replaceChildren();
+
+    expandCounts(question.target).forEach((type) => {
+        const typeIndex = type - 1;
+        const covered = usedByType[typeIndex] < coveredCounts[typeIndex];
+        usedByType[typeIndex] += 1;
+        els.targetCards.appendChild(cardElement(type, false, covered));
+    });
 }
 
 function sameCounts(a, b) {
@@ -164,7 +179,7 @@ function sameCounts(a, b) {
 }
 
 function updateTimer() {
-    if (state.finished) {
+    if (state.finished || !state.started) {
         return;
     }
     state.elapsed = (performance.now() - state.startTime) / 1000;
@@ -190,15 +205,11 @@ function renderRoles() {
         button.dataset.index = String(index);
         button.setAttribute("aria-label", `役${index + 1}`);
 
-        const roleIndex = document.createElement("span");
-        roleIndex.className = "role-index";
-        roleIndex.textContent = String(index + 1);
-
         const cardWrap = document.createElement("span");
         cardWrap.className = "role-cards";
         renderCards(cardWrap, role, true);
 
-        button.append(roleIndex, cardWrap);
+        button.appendChild(cardWrap);
         button.addEventListener("click", () => toggleRole(index));
         els.roleBoard.appendChild(button);
     });
@@ -207,7 +218,7 @@ function renderRoles() {
 function updateSelectionView() {
     const selected = state.selectedRoleIndexes;
     els.selectedCount.textContent = String(selected.length);
-    renderCards(els.selectionCards, selectionCounts(), true);
+    renderTargetCards();
 
     els.roleBoard.querySelectorAll(".role-button").forEach((button) => {
         const index = Number(button.dataset.index);
@@ -219,9 +230,7 @@ function updateSelectionView() {
 }
 
 function renderQuestion() {
-    const question = state.questions[state.currentQuestion];
     els.questionNumber.textContent = String(state.currentQuestion + 1);
-    renderCards(els.targetCards, question.target);
     state.selectedRoleIndexes = [];
     els.statusText.textContent = "3つ選ぶと自動判定";
     updateSelectionView();
@@ -248,7 +257,7 @@ function advanceAfterHit() {
 
 function judgeSelection() {
     const target = state.questions[state.currentQuestion].target;
-    const picked = selectionCounts();
+    const picked = selectedCounts();
     state.locked = true;
     updateSelectionView();
 
@@ -263,7 +272,7 @@ function judgeSelection() {
 }
 
 function toggleRole(index) {
-    if (state.locked || state.finished) {
+    if (!state.started || state.locked || state.finished) {
         return;
     }
 
@@ -294,7 +303,7 @@ function finishGame() {
     state.elapsed = (performance.now() - state.startTime) / 1000;
     els.timer.textContent = formatSeconds(state.elapsed);
     els.resultTime.textContent = `${formatSeconds(state.elapsed)}秒`;
-    els.taskArea.style.display = "none";
+    els.taskArea.hidden = true;
     els.resultPanel.classList.add("show");
     els.roleBoard.querySelectorAll(".role-button").forEach((button) => {
         button.classList.add("locked");
@@ -315,9 +324,12 @@ function startGame() {
     state.elapsed = 0;
     state.locked = false;
     state.finished = false;
+    state.started = true;
     state.startTime = performance.now();
 
-    els.taskArea.style.display = "";
+    els.startPanel.hidden = true;
+    els.taskArea.hidden = false;
+    els.roleBoard.classList.add("show");
     els.resultPanel.classList.remove("show");
     els.timer.textContent = "0.00";
     renderRoles();
@@ -325,19 +337,43 @@ function startGame() {
     updateTimer();
 }
 
+function showStartScreen() {
+    cancelAnimationFrame(state.timerId);
+    state.started = false;
+    state.finished = false;
+    state.locked = false;
+    state.selectedRoleIndexes = [];
+    state.elapsed = 0;
+
+    els.timer.textContent = "0.00";
+    els.questionNumber.textContent = "-";
+    els.startPanel.hidden = false;
+    els.taskArea.hidden = true;
+    els.resultPanel.classList.remove("show");
+    els.roleBoard.classList.remove("show");
+    els.roleBoard.replaceChildren();
+}
+
 document.addEventListener("keydown", (event) => {
+    if (!state.started && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        startGame();
+        return;
+    }
+
     if (event.key >= "1" && event.key <= "9") {
         event.preventDefault();
         toggleRole(Number(event.key) - 1);
     }
 
-    if (event.key === "Escape" && !state.locked && !state.finished) {
+    if (event.key === "Escape" && state.started && !state.locked && !state.finished) {
         state.selectedRoleIndexes = [];
         els.statusText.textContent = "選択をリセットしました";
         updateSelectionView();
     }
 });
 
+els.startButton.addEventListener("click", startGame);
 els.restartButton.addEventListener("click", startGame);
 
-startGame();
+showStartScreen();
