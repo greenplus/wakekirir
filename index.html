@@ -3,8 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="9種類の役から3つを選び、課題のカードに分け切るタイムアタックゲーム。">
+<meta name="description" content="課題のカードを3つに「分け切る」新感覚頭脳ゲーム。">
+<meta name="keywords" content="分けきりっ,分け切り,カードゲーム,パズルゲーム,ブラウザゲーム,タイムアタック,頭脳ゲーム,無料ゲーム,創作ゲーム,greenplus">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="分けきりっ！">
+<meta property="og:description" content="課題のカードを3つに「分け切る」新感覚頭脳ゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="greenplus 創作ゲーム">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="分けきりっ！">
+<meta name="twitter:description" content="課題のカードを3つに「分け切る」新感覚頭脳ゲーム。">
+<meta name="theme-color" content="#ffb13d">
 <title>分けきりっ！</title>
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "Game",
+    "name": "分けきりっ！",
+    "description": "課題のカードを3つに「分け切る」新感覚頭脳ゲーム。",
+    "genre": ["パズルゲーム", "カードゲーム", "タイムアタック"],
+    "inLanguage": "ja",
+    "isAccessibleForFree": true,
+    "playMode": "SinglePlayer",
+    "publisher": {
+        "@type": "Person",
+        "name": "greenplus",
+        "url": "https://greenplus.github.io/"
+    }
+}
+</script>
 <style>
     :root {
         --ink: #20242a;
@@ -72,6 +100,21 @@
         margin: 8px 0 0;
         color: var(--muted);
         font-weight: 700;
+    }
+
+    .home-link {
+        display: inline-flex;
+        width: fit-content;
+        margin-top: 10px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: #fff;
+        color: var(--ink);
+        padding: 5px 12px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 900;
+        box-shadow: 0 3px 0 rgba(32, 36, 42, 0.14);
     }
 
     .score-board {
@@ -470,7 +513,8 @@
         <header class="top-bar">
             <div>
                 <h1>分けきりっ！</h1>
-                <p class="subtitle">9つの役から3つ選んで、課題のカードをぴったり作る。</p>
+                <p class="subtitle">課題のカードを3つに「分け切る」新感覚頭脳ゲーム。</p>
+                <a class="home-link" href="https://greenplus.github.io/" rel="home">創作トップページ</a>
             </div>
             <div class="score-board" aria-label="進行状況">
                 <div class="meter">
@@ -487,7 +531,7 @@
         <section class="stage" id="stage" aria-live="polite">
             <div class="start-panel" id="start-panel">
                 <p class="start-copy">
-                    毎ゲーム固定の9つの役から3つを選び、課題カードを全部ぴったり使い切ろう。
+                    毎ゲーム固定の9つの役から3つを選び、課題カードを全部ぴったり分け切ろう。
                     タイマーはスタートを押してから動きます。
                 </p>
                 <button class="action-button" id="start-button" type="button">スタート</button>
